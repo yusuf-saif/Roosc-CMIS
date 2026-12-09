@@ -1,0 +1,59 @@
+services:
+  app:
+    image: serversideup/php:8.3-fpm-nginx
+    restart: unless-stopped
+    working_dir: /var/www/html
+    volumes:
+      - ../:/var/www/html
+    env_file:
+      - ../.env
+    depends_on:
+      - postgres
+      - redis
+
+  horizon:
+    image: serversideup/php:8.3-cli
+    restart: unless-stopped
+    working_dir: /var/www/html
+    command: php artisan horizon
+    volumes:
+      - ../:/var/www/html
+    env_file:
+      - ../.env
+    depends_on:
+      - postgres
+      - redis
+
+  reverb:
+    image: serversideup/php:8.3-cli
+    restart: unless-stopped
+    working_dir: /var/www/html
+    command: php artisan reverb:start --host=0.0.0.0 --port=8080
+    ports:
+      - "8080:8080"
+    volumes:
+      - ../:/var/www/html
+    env_file:
+      - ../.env
+    depends_on:
+      - redis
+
+  postgres:
+    image: postgis/postgis:16-3.4
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${DB_DATABASE:-roosc_cmis}
+      POSTGRES_USER: ${DB_USERNAME:-roosc_user}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-secret}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    volumes:
+      - redisdata:/data
+
+volumes:
+  pgdata:
+  redisdata:
