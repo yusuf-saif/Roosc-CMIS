@@ -12,7 +12,7 @@ import {
 } from '@/components/ui/sidebar';
 import { type NavItem } from '@/types';
 import { Link } from '@inertiajs/react';
-import { Banknote, Building2, ClipboardCheck, FileSpreadsheet, LayoutGrid } from 'lucide-react';
+import { Banknote, BarChart3, Building2, ClipboardCheck, FileSpreadsheet, LayoutGrid } from 'lucide-react';
 import AppLogo from './app-logo';
 
 const mainNavItems: NavItem[] = [
@@ -40,6 +40,11 @@ const mainNavItems: NavItem[] = [
         title: 'Field & E&S Audits',
         href: '/inspections',
         icon: ClipboardCheck,
+    },
+    {
+        title: 'Donor Reports & Audit',
+        href: '/reports',
+        icon: BarChart3,
     },
 ];
 

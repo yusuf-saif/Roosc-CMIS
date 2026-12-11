@@ -4,6 +4,7 @@ use App\Http\Controllers\ContractBoqController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\FieldInspectionController;
 use App\Http\Controllers\IpcController;
+use App\Http\Controllers\ReportExportController;
 use App\Http\Controllers\SiteController;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
@@ -34,6 +35,10 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('inspections', [FieldInspectionController::class, 'index'])->name('inspections.index');
     Route::post('inspections/sync', [FieldInspectionController::class, 'sync'])->name('inspections.sync');
     Route::post('ncrs/{ncr}/transition', [FieldInspectionController::class, 'transitionNcr'])->name('ncrs.transition');
+
+    Route::get('reports', [ReportExportController::class, 'index'])->name('reports.index');
+    Route::get('reports/export-excel', [ReportExportController::class, 'exportExcel'])->name('reports.export-excel');
+    Route::get('reports/export-pdf', [ReportExportController::class, 'exportExecutivePdf'])->name('reports.export-pdf');
 });
 
 require __DIR__.'/settings.php';
