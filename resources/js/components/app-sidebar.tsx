@@ -12,7 +12,7 @@ import {
 } from '@/components/ui/sidebar';
 import { type NavItem } from '@/types';
 import { Link } from '@inertiajs/react';
-import { Building2, FileSpreadsheet, LayoutGrid } from 'lucide-react';
+import { Banknote, Building2, FileSpreadsheet, LayoutGrid } from 'lucide-react';
 import AppLogo from './app-logo';
 
 const mainNavItems: NavItem[] = [
@@ -30,6 +30,11 @@ const mainNavItems: NavItem[] = [
         title: 'Contracts & BOQs',
         href: '/contracts',
         icon: FileSpreadsheet,
+    },
+    {
+        title: 'IPC Valuations',
+        href: '/ipcs',
+        icon: Banknote,
     },
 ];
 

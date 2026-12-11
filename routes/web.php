@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\ContractBoqController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\IpcController;
 use App\Http\Controllers\SiteController;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
@@ -23,6 +24,11 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('contracts/{contract}', [ContractBoqController::class, 'show'])->name('contracts.show');
     Route::post('contracts/{contract}/boq-import', [ContractBoqController::class, 'importBoq'])->name('contracts.boq-import');
     Route::post('contracts/{contract}/variations', [ContractBoqController::class, 'storeVariationItem'])->name('contracts.variations.store');
+
+    Route::get('ipcs', [IpcController::class, 'index'])->name('ipcs.index');
+    Route::post('ipcs', [IpcController::class, 'store'])->name('ipcs.store');
+    Route::post('ipcs/{ipc}/transition', [IpcController::class, 'transition'])->name('ipcs.transition');
+    Route::get('ipcs/{ipc}/pdf', [IpcController::class, 'downloadPdf'])->name('ipcs.pdf');
 });
 
 require __DIR__.'/settings.php';
