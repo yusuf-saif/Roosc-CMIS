@@ -4,8 +4,8 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
-use Spatie\Activitylog\LogOptions;
-use Spatie\Activitylog\Traits\LogsActivity;
+use Spatie\Activitylog\Support\LogOptions;
+use Spatie\Activitylog\Models\Concerns\LogsActivity;
 
 class BoqItem extends Model
 {
@@ -41,8 +41,7 @@ class BoqItem extends Model
     {
         return LogOptions::defaults()
             ->logOnly(['item_code', 'baseline_quantity', 'revised_quantity', 'unit_rate', 'revised_amount', 'is_variation_item'])
-            ->logOnlyDirty()
-            ->dontSubmitEmptyLogs();
+            ->logOnlyDirty();
     }
 
     public function bill(): BelongsTo

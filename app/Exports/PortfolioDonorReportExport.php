@@ -17,7 +17,7 @@ class PortfolioDonorReportExport implements FromCollection, WithHeadings, WithMa
         protected ?int $lgaId = null
     ) {}
 
-    public function collection()
+    public function collection(): \Illuminate\Support\Enumerable
     {
         $query = Site::with([
             'lga:id,name,senatorial_zone',

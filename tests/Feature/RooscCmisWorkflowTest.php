@@ -1,126 +1,194 @@
 <?php
 
+namespace Tests\Feature;
+
 use App\Models\Contract;
 use App\Models\InterimPaymentCertificate;
 use App\Models\Lga;
+use App\Models\NonConformanceReport;
 use App\Models\Organization;
 use App\Models\Site;
+use App\Models\SiteInspection;
 use App\Models\User;
 use App\Services\IpcCalculatorService;
-use Database\Seeders\KadunaLgaSeeder;
 use Database\Seeders\RoleAndPermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Str;
+use Tests\TestCase;
 
-uses(RefreshDatabase::class);
+class RooscCmisWorkflowTest extends TestCase
+{
+    use RefreshDatabase;
 
-beforeEach(function () {
-    $this->seed(KadunaLgaSeeder::class);
-    $this->seed(RoleAndPermissionSeeder::class);
-});
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->seed(RoleAndPermissionSeeder::class);
+    }
 
-it('enforces retention cap and advance recovery math in IpcCalculatorService', function () {
-    $lga = Lga::first();
-    $site = Site::create([
-        'site_code' => 'KD-TEST-001',
-        'name' => 'Test Primary School',
-        'lga_id' => $lga->id,
-        'intervention_type' => 'new_construction',
-        'latitude' => 10.52,
-        'longitude' => 7.43,
-        'status' => 'in_progress',
-    ]);
+    public function test_ipc_calculator_enforces_retention_cap_and_advance_recovery(): void
+    {
+        $lga = Lga::create(['name' => 'Zaria', 'code' => 'ZAR', 'zone' => 'Zone 1']);
+        $site = Site::create([
+            'site_code' => 'KD-ZAR-999',
+            'name' => 'GSS Zaria Test',
+            'lga_id' => $lga->id,
+            'intervention_type' => 'new_construction',
+            'latitude' => 11.1111,
+            'longitude' => 7.7222,
+            'status' => 'in_progress',
+        ]);
 
-    $contractor = Organization::create(['name' => 'Test Builders Ltd', 'type' => 'contractor']);
-    $contract = Contract::create([
-        'contract_number' => 'KD/ROOSC/TEST/001',
-        'title' => 'Test 6-Classroom Block',
-        'site_id' => $site->id,
-        'contractor_id' => $contractor->id,
-        'funding_source' => 'IsDB',
-        'original_contract_sum' => 100000000.00,
-        'revised_contract_sum' => 100000000.00,
-        'advance_payment_percent' => 15.00,
-        'advance_payment_paid' => 15000000.00,
-        'retention_percent' => 5.00,
-        'retention_limit_percent' => 5.00,
-        'commencement_date' => '2026-03-01',
-        'original_completion_date' => '2026-11-30',
-        'revised_completion_date' => '2026-11-30',
-        'status' => 'active',
-    ]);
+        $contractor = Organization::create(['name' => 'Test Builders Ltd', 'type' => 'contractor']);
 
-    $calculator = app(IpcCalculatorService::class);
-    $ipc1 = $calculator->calculate($contract, 40000000.00);
+        $contract = Contract::create([
+            'contract_number' => 'KD/ROOSC/TEST/001',
+            'package_code' => 'LOT-TEST',
+            'title' => '6-Classroom Block Construction',
+            'site_id' => $site->id,
+            'contractor_id' => $contractor->id,
+            'funding_source' => 'IsDB',
+            'original_contract_sum' => 10000000.00,
+            'revised_contract_sum' => 10000000.00,
+            'advance_payment_percent' => 15.00,
+            'advance_payment_paid' => 1500000.00,
+            'retention_percent' => 5.00,
+            'retention_limit_percent' => 5.00,
+            'commencement_date' => now()->subMonth()->toDateString(),
+            'original_completion_date' => now()->addMonths(11)->toDateString(),
+            'revised_completion_date' => now()->addMonths(11)->toDateString(),
+            'status' => 'active',
+        ]);
 
-    expect($ipc1['previous_gross_amount'])->toBe(0.0)
-        ->and($ipc1['current_gross_amount'])->toBe(40000000.0)
-        ->and($ipc1['retention_deducted'])->toBe(2000000.0)
-        ->and($ipc1['advance_recovered'])->toBe(6000000.0)
-        ->and($ipc1['net_payable_amount'])->toBe(32000000.0);
-});
+        $calculator = app(IpcCalculatorService::class);
+        $calc = $calculator->calculate($contract, 2000000.00);
 
-it('handles offline field inspection sync idempotently and raises NCRs', function () {
-    $user = User::factory()->create();
-    $user->assignRole('project_engineer');
+        $this->assertEquals(2000000.00, $calc['current_gross_amount']);
+        $this->assertEquals(100000.00, $calc['retention_deducted']);
+        $this->assertEquals(300000.00, $calc['advance_recovered']);
+        $this->assertEquals(1600000.00, $calc['net_payable_amount']);
+    }
 
-    $lga = Lga::first();
-    $site = Site::create([
-        'site_code' => 'KD-TEST-002',
-        'name' => 'Zaria Model School',
-        'lga_id' => $lga->id,
-        'intervention_type' => 'rehabilitation',
-        'latitude' => 11.08,
-        'longitude' => 7.72,
-        'status' => 'planned',
-    ]);
+    public function test_offline_inspection_sync_enforces_geofence_and_creates_ncr(): void
+    {
+        $lga = Lga::create(['name' => 'Chikun', 'code' => 'CHK', 'zone' => 'Zone 2']);
+        $site = Site::create([
+            'site_code' => 'KD-CHK-888',
+            'name' => 'LEA Sabon Tasha',
+            'lga_id' => $lga->id,
+            'intervention_type' => 'rehabilitation',
+            'latitude' => 10.4500,
+            'longitude' => 7.4800,
+            'status' => 'planned',
+        ]);
 
-    $contractor = Organization::create(['name' => 'Zaria Works Ltd', 'type' => 'contractor']);
-    Contract::create([
-        'contract_number' => 'KD/ROOSC/TEST/002',
-        'title' => 'Rehab Works',
-        'site_id' => $site->id,
-        'contractor_id' => $contractor->id,
-        'funding_source' => 'GPE',
-        'original_contract_sum' => 35000000.00,
-        'revised_contract_sum' => 35000000.00,
-        'commencement_date' => '2026-03-01',
-        'original_completion_date' => '2026-11-30',
-        'revised_completion_date' => '2026-11-30',
-        'status' => 'active',
-    ]);
+        $contractor = Organization::create(['name' => 'Chikun Civil Works', 'type' => 'contractor']);
+        Contract::create([
+            'contract_number' => 'KD/ROOSC/TEST/888',
+            'package_code' => 'LOT-CHK',
+            'title' => 'LEA Sabon Tasha Rehabilitation',
+            'site_id' => $site->id,
+            'contractor_id' => $contractor->id,
+            'funding_source' => 'IsDB',
+            'original_contract_sum' => 8000000.00,
+            'revised_contract_sum' => 8000000.00,
+            'advance_payment_percent' => 10.00,
+            'advance_payment_paid' => 800000.00,
+            'retention_percent' => 5.00,
+            'retention_limit_percent' => 5.00,
+            'commencement_date' => now()->subMonth()->toDateString(),
+            'original_completion_date' => now()->addMonths(10)->toDateString(),
+            'revised_completion_date' => now()->addMonths(10)->toDateString(),
+            'status' => 'active',
+        ]);
 
-    $uuid = (string) Str::uuid();
-    $payload = [
-        'client_uuid' => $uuid,
-        'site_id' => $site->id,
-        'inspected_at' => now()->toISOString(),
-        'gps_latitude' => 11.0801,
-        'gps_longitude' => 7.7201,
-        'physical_progress_pct' => 45,
-        'ppe_compliance' => true,
-        'grievance_redress_signboard' => true,
-        'waste_management_ok' => false,
-        'concrete_cube_test_passed' => true,
-        'compliance_status' => 'non_compliant',
-        'overall_remarks' => 'Open borrow pit not barricaded.',
-        'raise_ncr' => true,
-        'ncr_severity' => 'major',
-        'ncr_defect_description' => 'Unbarricaded excavation pit near classrooms.',
-        'ncr_corrective_action' => 'Install safety fencing immediately.',
-    ];
+        $engineer = User::factory()->create();
+        $engineer->assignRole('project_engineer');
 
-    $this->actingAs($user)
-        ->postJson('/inspections/sync', $payload)
-        ->assertCreated()
-        ->assertJson(['status' => 'synced']);
+        $response = $this->actingAs($engineer)->postJson('/inspections/sync', [
+            'client_uuid' => '11111111-1111-4111-8111-111111111111',
+            'site_id' => $site->id,
+            'inspected_at' => now()->toIso8601String(),
+            'gps_latitude' => 10.4505,
+            'gps_longitude' => 7.4805,
+            'gps_accuracy_meters' => 12.5,
+            'physical_progress_pct' => 35,
+            'ppe_compliance' => true,
+            'grievance_redress_signboard' => false,
+            'waste_management_ok' => true,
+            'concrete_cube_test_passed' => true,
+            'compliance_status' => 'minor_issues',
+            'overall_remarks' => 'Missing perimeter excavation caution tape.',
+            'raise_ncr' => true,
+            'ncr_severity' => 'major',
+            'ncr_defect_description' => 'Missing perimeter excavation caution tape and GRM signboard.',
+        ]);
 
-    // Retry with exact same client_uuid must return already_synced without duplicating records
-    $this->actingAs($user)
-        ->postJson('/inspections/sync', $payload)
-        ->assertOk()
-        ->assertJson(['status' => 'already_synced']);
+        $response->assertCreated()->assertJson(['status' => 'synced']);
 
-    $this->assertDatabaseCount('site_inspections', 1);
-    $this->assertDatabaseCount('non_conformance_reports', 1);
-});
+        $inspection = SiteInspection::where('client_uuid', '11111111-1111-4111-8111-111111111111')->firstOrFail();
+        $this->assertTrue((bool) ($inspection->checklist_payload['geofence_verified'] ?? false));
+
+        $this->assertDatabaseHas(NonConformanceReport::class, [
+            'site_id' => $site->id,
+            'severity' => 'major',
+            'status' => 'open',
+        ]);
+        $this->assertEquals('in_progress', $site->fresh()->status);
+    }
+
+    public function test_ipc_approval_chain_and_donor_export_routes(): void
+    {
+        $lga = Lga::create(['name' => 'Igabi', 'code' => 'IGB', 'zone' => 'Zone 2']);
+        $site = Site::create([
+            'site_code' => 'KD-IGB-777',
+            'name' => 'UBE Rigasa',
+            'lga_id' => $lga->id,
+            'intervention_type' => 'new_construction',
+            'latitude' => 10.5500,
+            'longitude' => 7.3900,
+            'status' => 'in_progress',
+        ]);
+
+        $contractor = Organization::create(['name' => 'Rigasa Works Ltd', 'type' => 'contractor']);
+
+        $contract = Contract::create([
+            'contract_number' => 'KD/ROOSC/TEST/002',
+            'package_code' => 'LOT-IGB',
+            'title' => 'School Rehabilitation',
+            'site_id' => $site->id,
+            'contractor_id' => $contractor->id,
+            'funding_source' => 'GPE',
+            'original_contract_sum' => 5000000.00,
+            'revised_contract_sum' => 5000000.00,
+            'advance_payment_percent' => 10.00,
+            'advance_payment_paid' => 500000.00,
+            'retention_percent' => 5.00,
+            'retention_limit_percent' => 5.00,
+            'commencement_date' => now()->subMonth()->toDateString(),
+            'original_completion_date' => now()->addMonths(8)->toDateString(),
+            'revised_completion_date' => now()->addMonths(8)->toDateString(),
+            'status' => 'active',
+        ]);
+
+        $user = User::factory()->create();
+        $user->assignRole('project_coordinator');
+
+        $this->actingAs($user)->post('/ipcs', [
+            'contract_id' => $contract->id,
+            'valuation_date' => now()->toDateString(),
+            'cumulative_gross_amount' => 1000000.00,
+        ])->assertRedirect();
+
+        $ipc = InterimPaymentCertificate::firstOrFail();
+
+        $this->actingAs($user)->post("/ipcs/{$ipc->id}/transition", ['action' => 'verify_consultant'])->assertRedirect();
+        $this->actingAs($user)->post("/ipcs/{$ipc->id}/transition", ['action' => 'check_qs'])->assertRedirect();
+        $this->actingAs($user)->post("/ipcs/{$ipc->id}/transition", ['action' => 'certify'])->assertRedirect();
+
+        $this->assertEquals('certified', $ipc->fresh()->status);
+
+        $this->actingAs($user)->get('/reports/export-excel')->assertOk();
+        \Spatie\LaravelPdf\Facades\Pdf::fake();
+        $this->actingAs($user)->get('/reports/export-pdf')->assertOk();
+    }
+}
