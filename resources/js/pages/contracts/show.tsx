@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Head, useForm } from '@inertiajs/react';
 import AppLayout from '@/layouts/app-layout';
+import { useRole } from '@/hooks/use-role';
 import { type BreadcrumbItem } from '@/types';
 import { FileSpreadsheet, PlusCircle, Upload } from 'lucide-react';
 
@@ -46,6 +47,8 @@ interface Props {
 }
 
 export default function ContractShow({ contract }: Props) {
+  const { hasRole } = useRole();
+  const canManageBoq = hasRole('quantity_surveyor', 'procurement_officer', 'project_engineer');
   const [showVoForm, setShowVoForm] = useState(false);
 
   const importForm = useForm<{ file: File | null; is_variation: boolean }>({
@@ -120,67 +123,69 @@ export default function ContractShow({ contract }: Props) {
           </div>
         </div>
 
-        {/* Excel BOQ Upload & Variation Order Controls */}
-        <div className="grid gap-4 lg:grid-cols-12">
-          <form
-            onSubmit={handleImport}
-            className="flex flex-col justify-between gap-3 rounded-xl border border-slate-200 bg-white p-4 text-xs shadow-sm dark:border-slate-800 dark:bg-slate-900 lg:col-span-8"
-          >
-            <div className="flex items-center justify-between">
-              <h2 className="flex items-center gap-2 font-semibold text-slate-900 dark:text-white">
-                <FileSpreadsheet className="h-4 w-4 text-sky-600" /> Import Bill of Quantities (Excel / CSV)
-              </h2>
-              <a href="/contracts/boq-template" className="text-sky-600 hover:underline">
-                Download Template
-              </a>
-            </div>
+        {/* Excel BOQ Upload & Variation Order Controls (QS / Procurement / Engineer / Coordinator) */}
+        {canManageBoq && (
+          <div className="grid gap-4 lg:grid-cols-12">
+            <form
+              onSubmit={handleImport}
+              className="flex flex-col justify-between gap-3 rounded-xl border border-slate-200 bg-white p-4 text-xs shadow-sm dark:border-slate-800 dark:bg-slate-900 lg:col-span-8"
+            >
+              <div className="flex items-center justify-between">
+                <h2 className="flex items-center gap-2 font-semibold text-slate-900 dark:text-white">
+                  <FileSpreadsheet className="h-4 w-4 text-sky-600" /> Import Bill of Quantities (Excel / CSV)
+                </h2>
+                <a href="/contracts/boq-template" className="text-sky-600 hover:underline">
+                  Download Template
+                </a>
+              </div>
 
-            <div className="flex flex-wrap items-center gap-3">
-              <input
-                type="file"
-                accept=".xlsx,.xls,.csv"
-                onChange={(e) => importForm.setData('file', e.target.files?.[0] ?? null)}
-                className="rounded border border-slate-200 p-1.5 text-xs dark:border-slate-700"
-              />
-              <label className="inline-flex items-center gap-1.5">
+              <div className="flex flex-wrap items-center gap-3">
                 <input
-                  type="checkbox"
-                  checked={importForm.data.is_variation}
-                  onChange={(e) => importForm.setData('is_variation', e.target.checked)}
+                  type="file"
+                  accept=".xlsx,.xls,.csv"
+                  onChange={(e) => importForm.setData('file', e.target.files?.[0] ?? null)}
+                  className="rounded border border-slate-200 p-1.5 text-xs dark:border-slate-700"
                 />
-                Import as Variation Order (VO)
-              </label>
+                <label className="inline-flex items-center gap-1.5">
+                  <input
+                    type="checkbox"
+                    checked={importForm.data.is_variation}
+                    onChange={(e) => importForm.setData('is_variation', e.target.checked)}
+                  />
+                  Import as Variation Order (VO)
+                </label>
+                <button
+                  type="submit"
+                  disabled={importForm.processing || !importForm.data.file}
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-sky-600 px-3 py-1.5 font-semibold text-white hover:bg-sky-700 disabled:opacity-50"
+                >
+                  <Upload className="h-3.5 w-3.5" /> {importForm.processing ? 'Importing...' : 'Upload BOQ'}
+                </button>
+              </div>
+              {importForm.errors.file && (
+                <p className="text-rose-600">{importForm.errors.file}</p>
+              )}
+            </form>
+
+            <div className="flex flex-col justify-between rounded-xl border border-slate-200 bg-white p-4 text-xs shadow-sm dark:border-slate-800 dark:bg-slate-900 lg:col-span-4">
+              <div>
+                <h2 className="font-semibold text-slate-900 dark:text-white">Variation Order (VO)</h2>
+                <p className="mt-1 text-slate-500">
+                  Add an approved variation line item directly without replacing baseline BOQ quantities.
+                </p>
+              </div>
               <button
-                type="submit"
-                disabled={importForm.processing || !importForm.data.file}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-sky-600 px-3 py-1.5 font-semibold text-white hover:bg-sky-700 disabled:opacity-50"
+                type="button"
+                onClick={() => setShowVoForm(!showVoForm)}
+                className="mt-3 inline-flex items-center justify-center gap-1.5 rounded-lg bg-slate-900 px-3 py-2 font-semibold text-white hover:bg-slate-800 dark:bg-sky-600"
               >
-                <Upload className="h-3.5 w-3.5" /> {importForm.processing ? 'Importing...' : 'Upload BOQ'}
+                <PlusCircle className="h-4 w-4" /> {showVoForm ? 'Close VO Form' : 'Add Variation Item'}
               </button>
             </div>
-            {importForm.errors.file && (
-              <p className="text-rose-600">{importForm.errors.file}</p>
-            )}
-          </form>
-
-          <div className="flex flex-col justify-between rounded-xl border border-slate-200 bg-white p-4 text-xs shadow-sm dark:border-slate-800 dark:bg-slate-900 lg:col-span-4">
-            <div>
-              <h2 className="font-semibold text-slate-900 dark:text-white">Variation Order (VO)</h2>
-              <p className="mt-1 text-slate-500">
-                Add an approved variation line item directly without replacing baseline BOQ quantities.
-              </p>
-            </div>
-            <button
-              type="button"
-              onClick={() => setShowVoForm(!showVoForm)}
-              className="mt-3 inline-flex items-center justify-center gap-1.5 rounded-lg bg-slate-900 px-3 py-2 font-semibold text-white hover:bg-slate-800 dark:bg-sky-600"
-            >
-              <PlusCircle className="h-4 w-4" /> {showVoForm ? 'Close VO Form' : 'Add Variation Item'}
-            </button>
           </div>
-        </div>
+        )}
 
-        {showVoForm && (
+        {canManageBoq && showVoForm && (
           <form
             onSubmit={handleVoSubmit}
             className="grid gap-3 rounded-xl border border-amber-200 bg-amber-50/40 p-4 text-xs dark:border-amber-900/50 dark:bg-slate-900 sm:grid-cols-6"

@@ -10,47 +10,56 @@ import {
     SidebarMenuButton,
     SidebarMenuItem,
 } from '@/components/ui/sidebar';
+import { useRole } from '@/hooks/use-role';
 import { type NavItem } from '@/types';
 import { Link } from '@inertiajs/react';
 import { Banknote, BarChart3, Building2, ClipboardCheck, FileSpreadsheet, LayoutGrid } from 'lucide-react';
 import AppLogo from './app-logo';
 
-const mainNavItems: NavItem[] = [
-    {
-        title: 'GIS Command Center',
-        href: '/dashboard',
-        icon: LayoutGrid,
-    },
-    {
-        title: 'School Sites (272)',
-        href: '/sites',
-        icon: Building2,
-    },
-    {
-        title: 'Contracts & BOQs',
-        href: '/contracts',
-        icon: FileSpreadsheet,
-    },
-    {
-        title: 'IPC Valuations',
-        href: '/ipcs',
-        icon: Banknote,
-    },
-    {
-        title: 'Field & E&S Audits',
-        href: '/inspections',
-        icon: ClipboardCheck,
-    },
-    {
-        title: 'Donor Reports & Audit',
-        href: '/reports',
-        icon: BarChart3,
-    },
-];
-
-const footerNavItems: NavItem[] = [];
-
 export function AppSidebar() {
+    const { hasRole, primaryRole } = useRole();
+
+    const mainNavItems: NavItem[] = [
+        {
+            title: 'GIS Command Center',
+            href: '/dashboard',
+            icon: LayoutGrid,
+        },
+        {
+            title: 'School Sites (272)',
+            href: '/sites',
+            icon: Building2,
+        },
+        {
+            title: 'Contracts & BOQs',
+            href: '/contracts',
+            icon: FileSpreadsheet,
+        },
+        ...(hasRole('contractor', 'supervising_consultant', 'quantity_surveyor', 'project_engineer', 'finance_officer', 'donor_observer')
+            ? [
+                  {
+                      title: 'IPC Valuations',
+                      href: '/ipcs',
+                      icon: Banknote,
+                  },
+              ]
+            : []),
+        ...(hasRole('supervising_consultant', 'project_engineer', 'safeguards_specialist', 'lga_focal_person', 'contractor', 'me_officer')
+            ? [
+                  {
+                      title: 'Field & E&S Audits',
+                      href: '/inspections',
+                      icon: ClipboardCheck,
+                  },
+              ]
+            : []),
+        {
+            title: 'Donor Reports & Audit',
+            href: '/reports',
+            icon: BarChart3,
+        },
+    ];
+
     return (
         <Sidebar collapsible="icon" variant="inset">
             <SidebarHeader>
@@ -70,7 +79,10 @@ export function AppSidebar() {
             </SidebarContent>
 
             <SidebarFooter>
-                <NavFooter items={footerNavItems} className="mt-auto" />
+                <div className="px-3 py-1.5 text-[10px] font-semibold tracking-wider text-slate-400 uppercase group-data-[collapsible=icon]:hidden">
+                    Role: {primaryRole.replace(/_/g, ' ')}
+                </div>
+                <NavFooter items={[]} className="mt-auto" />
                 <NavUser />
             </SidebarFooter>
         </Sidebar>

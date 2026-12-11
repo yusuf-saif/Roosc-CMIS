@@ -1,13 +1,18 @@
-import AppLogoIcon from './app-logo-icon';
+import { ShieldCheck } from 'lucide-react';
 
 export default function AppLogo() {
     return (
         <>
-            <div className="bg-sidebar-primary text-sidebar-primary-foreground flex aspect-square size-8 items-center justify-center rounded-md">
-                <AppLogoIcon className="size-5 fill-current text-white dark:text-black" />
+            <div className="flex aspect-square size-8 items-center justify-center rounded-md bg-sky-600 text-white shadow-sm">
+                <ShieldCheck className="size-5" />
             </div>
             <div className="ml-1 grid flex-1 text-left text-sm">
-                <span className="mb-0.5 truncate leading-none font-semibold">Laravel Starter Kit</span>
+                <span className="truncate leading-tight font-bold text-slate-900 dark:text-white">
+                    ROOSC-CMIS
+                </span>
+                <span className="truncate text-[10px] font-medium text-sky-700 dark:text-sky-400">
+                    Kaduna NGA-1039
+                </span>
             </div>
         </>
     );

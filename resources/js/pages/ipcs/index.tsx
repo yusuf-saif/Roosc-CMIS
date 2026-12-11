@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { Head, router, useForm } from '@inertiajs/react';
 import AppLayout from '@/layouts/app-layout';
+import { useRole } from '@/hooks/use-role';
 import { type BreadcrumbItem } from '@/types';
 import { Banknote, CheckCircle2, FileDown, PlusCircle, Search } from 'lucide-react';
 
@@ -69,6 +70,13 @@ const statusBadge: Record<string, string> = {
 };
 
 export default function IpcsIndex({ ipcs, contracts, summary, filters }: Props) {
+  const { hasRole } = useRole();
+  const canSubmitIpc = hasRole('contractor', 'supervising_consultant');
+  const canVerifyConsultant = hasRole('supervising_consultant');
+  const canCheckQs = hasRole('quantity_surveyor', 'project_engineer');
+  const canCertify = hasRole('project_coordinator');
+  const canMarkPaid = hasRole('finance_officer');
+
   const [showCreate, setShowCreate] = useState(false);
   const [search, setSearch] = useState(filters.search ?? '');
   const [status, setStatus] = useState(filters.status ?? '');
@@ -127,13 +135,15 @@ export default function IpcsIndex({ ipcs, contracts, summary, filters }: Props) 
               Multi-tier valuation workflow: Contractor Claim &rarr; Consultant Verification &rarr; QS Check &rarr; Certification &rarr; Payment
             </p>
           </div>
-          <button
-            type="button"
-            onClick={() => setShowCreate(!showCreate)}
-            className="inline-flex items-center gap-2 rounded-lg bg-sky-600 px-4 py-2 text-xs font-semibold text-white hover:bg-sky-700"
-          >
-            <PlusCircle className="h-4 w-4" /> {showCreate ? 'Close IPC Form' : 'Submit New IPC Valuation'}
-          </button>
+          {canSubmitIpc && (
+            <button
+              type="button"
+              onClick={() => setShowCreate(!showCreate)}
+              className="inline-flex items-center gap-2 rounded-lg bg-sky-600 px-4 py-2 text-xs font-semibold text-white hover:bg-sky-700"
+            >
+              <PlusCircle className="h-4 w-4" /> {showCreate ? 'Close IPC Form' : 'Submit New IPC Valuation'}
+            </button>
+          )}
         </div>
 
         {/* Summary KPIs */}
@@ -157,7 +167,7 @@ export default function IpcsIndex({ ipcs, contracts, summary, filters }: Props) 
         </div>
 
         {/* Create IPC Drawer */}
-        {showCreate && (
+        {canSubmitIpc && showCreate && (
           <form
             onSubmit={handleCreate}
             className="space-y-4 rounded-xl border border-sky-200 bg-sky-50/40 p-5 text-xs dark:border-sky-900/50 dark:bg-slate-900"
@@ -342,7 +352,7 @@ export default function IpcsIndex({ ipcs, contracts, summary, filters }: Props) 
                     </td>
                     <td className="px-4 py-3">
                       <div className="flex flex-wrap items-center justify-end gap-1.5">
-                        {ipc.status === 'draft' && (
+                        {ipc.status === 'draft' && canVerifyConsultant && (
                           <button
                             type="button"
                             onClick={() => transitionIpc(ipc.id, 'verify_consultant')}
@@ -351,7 +361,7 @@ export default function IpcsIndex({ ipcs, contracts, summary, filters }: Props) 
                             Verify (Consultant)
                           </button>
                         )}
-                        {ipc.status === 'consultant_verified' && (
+                        {ipc.status === 'consultant_verified' && canCheckQs && (
                           <button
                             type="button"
                             onClick={() => transitionIpc(ipc.id, 'check_qs')}
@@ -360,7 +370,7 @@ export default function IpcsIndex({ ipcs, contracts, summary, filters }: Props) 
                             QS Check
                           </button>
                         )}
-                        {ipc.status === 'qs_checked' && (
+                        {ipc.status === 'qs_checked' && canCertify && (
                           <button
                             type="button"
                             onClick={() => transitionIpc(ipc.id, 'certify')}
@@ -369,7 +379,7 @@ export default function IpcsIndex({ ipcs, contracts, summary, filters }: Props) 
                             <CheckCircle2 className="h-3 w-3" /> Certify
                           </button>
                         )}
-                        {ipc.status === 'certified' && (
+                        {ipc.status === 'certified' && canMarkPaid && (
                           <button
                             type="button"
                             onClick={() => transitionIpc(ipc.id, 'mark_paid')}
