@@ -13,7 +13,16 @@ import {
 import { useRole } from '@/hooks/use-role';
 import { type NavItem } from '@/types';
 import { Link } from '@inertiajs/react';
-import { Banknote, BarChart3, Building2, ClipboardCheck, FileSpreadsheet, LayoutGrid } from 'lucide-react';
+import {
+    Banknote,
+    BarChart3,
+    Briefcase,
+    Building2,
+    ClipboardCheck,
+    FileSpreadsheet,
+    LayoutGrid,
+    Users,
+} from 'lucide-react';
 import AppLogo from './app-logo';
 
 export function AppSidebar() {
@@ -58,6 +67,24 @@ export function AppSidebar() {
             href: '/reports',
             icon: BarChart3,
         },
+        ...(hasRole('procurement_officer', 'project_coordinator', 'system_admin')
+            ? [
+                  {
+                      title: 'Contractors & Firms',
+                      href: '/organizations',
+                      icon: Briefcase,
+                  },
+              ]
+            : []),
+        ...(hasRole('system_admin', 'project_coordinator')
+            ? [
+                  {
+                      title: 'ROOSC Staff & Roles',
+                      href: '/users',
+                      icon: Users,
+                  },
+              ]
+            : []),
     ];
 
     return (
