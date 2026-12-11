@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\ContractBoqController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\FieldInspectionController;
 use App\Http\Controllers\IpcController;
 use App\Http\Controllers\SiteController;
 use Illuminate\Support\Facades\Route;
@@ -29,6 +30,10 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::post('ipcs', [IpcController::class, 'store'])->name('ipcs.store');
     Route::post('ipcs/{ipc}/transition', [IpcController::class, 'transition'])->name('ipcs.transition');
     Route::get('ipcs/{ipc}/pdf', [IpcController::class, 'downloadPdf'])->name('ipcs.pdf');
+
+    Route::get('inspections', [FieldInspectionController::class, 'index'])->name('inspections.index');
+    Route::post('inspections/sync', [FieldInspectionController::class, 'sync'])->name('inspections.sync');
+    Route::post('ncrs/{ncr}/transition', [FieldInspectionController::class, 'transitionNcr'])->name('ncrs.transition');
 });
 
 require __DIR__.'/settings.php';
