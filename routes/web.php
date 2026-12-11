@@ -1,6 +1,8 @@
 <?php
 
+use App\Http\Controllers\ContractBoqController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\SiteController;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
@@ -12,6 +14,15 @@ Route::get('/', function () {
 
 Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('dashboard', DashboardController::class)->name('dashboard');
+
+    Route::get('sites', [SiteController::class, 'index'])->name('sites.index');
+    Route::get('sites/{site}', [SiteController::class, 'show'])->name('sites.show');
+
+    Route::get('contracts', [ContractBoqController::class, 'index'])->name('contracts.index');
+    Route::get('contracts/boq-template', [ContractBoqController::class, 'downloadTemplate'])->name('contracts.boq-template');
+    Route::get('contracts/{contract}', [ContractBoqController::class, 'show'])->name('contracts.show');
+    Route::post('contracts/{contract}/boq-import', [ContractBoqController::class, 'importBoq'])->name('contracts.boq-import');
+    Route::post('contracts/{contract}/variations', [ContractBoqController::class, 'storeVariationItem'])->name('contracts.variations.store');
 });
 
 require __DIR__.'/settings.php';
